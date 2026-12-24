@@ -104,10 +104,10 @@ def add_inline(paragraph, text, size=12, cn=BODY_CN, bold=False, color=INK):
             cn_font(r, cn_name=cn, size=size, bold=bold, color=color)
 
 
-def body_para(doc, text, indent=True, space_after=6, size=12):
+def body_para(doc, text, indent=True, space_after=4, size=12):
     p = doc.add_paragraph()
     pf = p.paragraph_format
-    pf.line_spacing = 1.5
+    pf.line_spacing = 1.36
     pf.space_after = Pt(space_after)
     pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     if indent:
@@ -119,8 +119,8 @@ def body_para(doc, text, indent=True, space_after=6, size=12):
 def list_para(doc, text, marker="·"):
     p = doc.add_paragraph()
     pf = p.paragraph_format
-    pf.line_spacing = 1.45
-    pf.space_after = Pt(3)
+    pf.line_spacing = 1.3
+    pf.space_after = Pt(2)
     pf.left_indent = Pt(24)
     pf.first_line_indent = Pt(-12)
     r = p.add_run(marker + "  ")
@@ -133,16 +133,16 @@ def heading(doc, text, level):
     p = doc.add_paragraph()
     pf = p.paragraph_format
     if level == 1:
-        pf.space_before = Pt(20)
-        pf.space_after = Pt(10)
-        size = 16
-    elif level == 2:
         pf.space_before = Pt(14)
         pf.space_after = Pt(6)
-        size = 13.5
-    else:
+        size = 16
+    elif level == 2:
         pf.space_before = Pt(10)
         pf.space_after = Pt(4)
+        size = 13.5
+    else:
+        pf.space_before = Pt(6)
+        pf.space_after = Pt(2)
         size = 12
     pf.keep_with_next = True
     # 用内置 Heading 样式保证导航窗格能用，再覆盖字体
@@ -156,18 +156,35 @@ def heading(doc, text, level):
     return p
 
 
+def quote_para(doc, text):
+    """引用块（md 的 > 行）：淡橙底提示段。"""
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.line_spacing = 1.3
+    pf.space_before = Pt(2)
+    pf.space_after = Pt(6)
+    pf.left_indent = Pt(6)
+    pf.right_indent = Pt(6)
+    shade(p, "FBF4E8")
+    add_inline(p, text, size=10.5, color=RGBColor(0x6B, 0x4A, 0x12))
+    return p
+
+
 def code_block(doc, lines):
     for i, line in enumerate(lines):
         p = doc.add_paragraph()
         pf = p.paragraph_format
-        pf.line_spacing = 1.15
+        pf.line_spacing = 1.02
         pf.space_after = Pt(0)
         pf.space_before = Pt(0)
         pf.left_indent = Pt(14)
         shade(p, "F5F6FA")
         r = p.add_run(line if line else " ")
-        cn_font(r, ascii_name=MONO, cn_name=MONO, size=9, color=RGBColor(0x33, 0x3A, 0x50))
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+        cn_font(r, ascii_name=MONO, cn_name=MONO, size=8.5, color=RGBColor(0x33, 0x3A, 0x50))
+    sp = doc.add_paragraph()
+    sp.paragraph_format.space_after = Pt(3)
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.line_spacing = Pt(2)
 
 
 def add_table(doc, rows):
@@ -189,12 +206,12 @@ def add_table(doc, rows):
     def style_cell(cell, text, bold=False, center=False):
         cell.text = ""
         p = cell.paragraphs[0]
-        p.paragraph_format.space_before = Pt(1.5)
-        p.paragraph_format.space_after = Pt(1.5)
-        p.paragraph_format.line_spacing = 1.1
+        p.paragraph_format.space_before = Pt(1)
+        p.paragraph_format.space_after = Pt(1)
+        p.paragraph_format.line_spacing = 1.05
         if center:
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        add_inline(p, text, size=10.5, bold=bold)
+        add_inline(p, text, size=10, bold=bold)
 
     for i, h in enumerate(header):
         style_cell(t.rows[0].cells[i], h, bold=True, center=True)
@@ -225,7 +242,7 @@ def add_table(doc, rows):
                 p.paragraph_format.keep_with_next = True
 
     sp = doc.add_paragraph()
-    sp.paragraph_format.space_after = Pt(6)
+    sp.paragraph_format.space_after = Pt(3)
     sp.paragraph_format.line_spacing = 1.0
 
 
@@ -238,10 +255,10 @@ def add_figure(doc, caption, path):
     cands = [os.path.join(ROOT, "report", path), os.path.join(ROOT, "docs", path),
              os.path.join(ROOT, path)]
     full = next((c for c in cands if os.path.exists(c)), cands[0])
-    run.add_picture(full, width=Cm(15.2))
+    run.add_picture(full, width=Cm(14.0))
     cap = doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    cap.paragraph_format.space_after = Pt(12)
+    cap.paragraph_format.space_after = Pt(8)
     r = cap.add_run(caption)
     cn_font(r, size=9.5, color=MUTED)
 
@@ -280,6 +297,8 @@ def parse(md_text):
             blocks.append(("h1", line[2:]))
         elif line.strip() == "---":
             blocks.append(("hr", None))
+        elif line.startswith("> "):
+            blocks.append(("quote", line[2:]))
         elif re.match(r"^- ", line):
             blocks.append(("li", line[2:]))
         elif re.match(r"^\d+\. ", line):
@@ -301,10 +320,10 @@ def build(md_path, out_path):
     sec = doc.sections[0]
     sec.page_width = Cm(21)
     sec.page_height = Cm(29.7)
-    sec.left_margin = Cm(2.6)
-    sec.right_margin = Cm(2.6)
-    sec.top_margin = Cm(2.4)
-    sec.bottom_margin = Cm(2.4)
+    sec.left_margin = Cm(2.2)
+    sec.right_margin = Cm(2.2)
+    sec.top_margin = Cm(2.0)
+    sec.bottom_margin = Cm(2.0)
     add_page_number_footer(sec)
 
     # 正文默认样式
@@ -347,6 +366,8 @@ def build(md_path, out_path):
             list_para(doc, payload, marker="" if is_num else "·")
         elif kind == "code":
             code_block(doc, payload)
+        elif kind == "quote":
+            quote_para(doc, payload)
         elif kind == "table":
             add_table(doc, payload)
         elif kind == "fig":
