@@ -187,15 +187,14 @@ def code_block(doc, lines):
     sp.paragraph_format.line_spacing = Pt(2)
 
 
-def add_table(doc, rows):
+def add_table(doc, rows, total_cm=15.4):
     header, body = rows[0], rows[1:]
     t = doc.add_table(rows=1, cols=len(header))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False
 
-    # 列宽按内容长度分配，总宽 15.4cm
-    total_cm = 15.4
+    # 列宽按内容长度分配，默认总宽 15.4cm；封面成员表传入更窄值
     weights = []
     for c in range(len(header)):
         longest = max([len(header[c])] + [min(len(r[c]), 30) for r in body if c < len(r)])
@@ -369,7 +368,7 @@ def build(md_path, out_path):
         elif kind == "quote":
             quote_para(doc, payload)
         elif kind == "table":
-            add_table(doc, payload)
+            add_table(doc, payload, total_cm=8.8 if cover else 15.4)
         elif kind == "fig":
             add_figure(doc, payload[0], payload[1])
         elif kind == "hr":
